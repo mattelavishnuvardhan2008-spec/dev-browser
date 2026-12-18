@@ -74,7 +74,7 @@ body {
 
 .tab .close:hover { opacity: 1; }
 
-#new-tab {
+#new-tab, #nav button {
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text);
@@ -83,6 +83,17 @@ body {
   height: 28px;
   cursor: pointer;
   -webkit-app-region: no-drag;
+}
+
+#nav {
+  display: flex;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+
+#nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 #omnibox {

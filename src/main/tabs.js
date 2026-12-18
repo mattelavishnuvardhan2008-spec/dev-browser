@@ -24,14 +24,40 @@ class TabManager {
 
     win.on('resize', () => this.layout())
 
-    // v1: single-window. Move these handlers out when you add multi-window.
     ipcMain.handle('tabs:create', (_e, url) => this.addTab(url || 'https://example.com'))
     ipcMain.handle('tabs:activate', (_e, id) => this.activate(id))
     ipcMain.handle('tabs:close', (_e, id) => this.close(id))
     ipcMain.handle('tabs:navigate', (_e, id, url) => this.navigate(id, url))
+    ipcMain.handle('tabs:back', (_e, id) => this.back(id))
+    ipcMain.handle('tabs:forward', (_e, id) => this.forward(id))
+    ipcMain.handle('tabs:reload', (_e, id) => this.reload(id))
+
+    this.tabBar.webContents.on('before-input-event', (event, input) => {
+      this.handleShortcut(event, input)
+    })
 
     this.addTab('https://example.com')
     this.layout()
+  }
+
+  handleShortcut(event, input) {
+    if (input.type !== 'keyDown') return
+    const mod = input.control || input.meta
+    if (!mod) return
+
+    const key = input.key.toLowerCase()
+
+    if (key === 't') {
+      event.preventDefault()
+      this.addTab('https://example.com')
+    } else if (key === 'w' && this.activeId) {
+      event.preventDefault()
+      this.close(this.activeId)
+    } else if (key === 'l') {
+      event.preventDefault()
+      this.tabBar.webContents.focus()
+      this.tabBar.webContents.send('tabs:focus-omnibox')
+    }
   }
 
   addTab(url) {
@@ -44,6 +70,16 @@ class TabManager {
       },
     })
     view.setBackgroundColor('#0b0d10')
+
+    view.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+      if (targetUrl) this.addTab(targetUrl)
+      return { action: 'deny' }
+    })
+
+    view.webContents.on('before-input-event', (event, input) => {
+      this.handleShortcut(event, input)
+    })
+
     view.webContents.loadURL(url)
 
     view.webContents.on('page-title-updated', () => this.emit())
@@ -61,6 +97,8 @@ class TabManager {
     this.activeId = id
     this.layout()
     this.emit()
+    const view = this.tabs.get(id)
+    if (view) view.webContents.focus()
   }
 
   close(id) {
@@ -75,7 +113,10 @@ class TabManager {
       const next = this.tabs.keys().next()
       this.activeId = next.done ? null : next.value
     }
-    if (this.tabs.size === 0) this.addTab('https://example.com')
+    if (this.tabs.size === 0) {
+      this.addTab('https://example.com')
+      return
+    }
 
     this.layout()
     this.emit()
@@ -84,6 +125,25 @@ class TabManager {
   navigate(id, url) {
     const view = this.tabs.get(id)
     if (view) view.webContents.loadURL(url)
+  }
+
+  back(id) {
+    const view = this.tabs.get(id)
+    if (view && view.webContents.navigationHistory.canGoBack()) {
+      view.webContents.navigationHistory.goBack()
+    }
+  }
+
+  forward(id) {
+    const view = this.tabs.get(id)
+    if (view && view.webContents.navigationHistory.canGoForward()) {
+      view.webContents.navigationHistory.goForward()
+    }
+  }
+
+  reload(id) {
+    const view = this.tabs.get(id)
+    if (view) view.webContents.reload()
   }
 
   layout() {
@@ -108,8 +168,11 @@ class TabManager {
 
   emit() {
     if (this.tabBar.webContents.isDestroyed()) return
+    const activeView = this.activeId ? this.tabs.get(this.activeId) : null
     this.tabBar.webContents.send('tabs:updated', {
       activeId: this.activeId,
+      canGoBack: activeView ? activeView.webContents.navigationHistory.canGoBack() : false,
+      canGoForward: activeView ? activeView.webContents.navigationHistory.canGoForward() : false,
       tabs: [...this.tabs.entries()].map(([id, view]) => ({
         id,
         title: view.webContents.getTitle() || 'New Tab',

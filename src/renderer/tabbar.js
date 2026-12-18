@@ -1,8 +1,11 @@
 const tabsEl = document.getElementById('tabs')
 const newTabBtn = document.getElementById('new-tab')
 const omnibox = document.getElementById('omnibox')
+const backBtn = document.getElementById('back')
+const forwardBtn = document.getElementById('forward')
+const reloadBtn = document.getElementById('reload')
 
-let state = { activeId: null, tabs: [] }
+let state = { activeId: null, tabs: [], canGoBack: false, canGoForward: false }
 
 function render() {
   tabsEl.innerHTML = ''
@@ -28,6 +31,9 @@ function render() {
     tabsEl.appendChild(el)
   }
 
+  backBtn.disabled = !state.canGoBack
+  forwardBtn.disabled = !state.canGoForward
+
   const active = state.tabs.find((t) => t.id === state.activeId)
   if (active && document.activeElement !== omnibox) {
     omnibox.value = active.url || ''
@@ -39,8 +45,25 @@ window.tabbar.onUpdated((next) => {
   render()
 })
 
+window.tabbar.onFocusOmnibox(() => {
+  omnibox.focus()
+  omnibox.select()
+})
+
 newTabBtn.addEventListener('click', () => {
   window.tabbar.createTab('https://example.com')
+})
+
+backBtn.addEventListener('click', () => {
+  if (state.activeId) window.tabbar.goBack(state.activeId)
+})
+
+forwardBtn.addEventListener('click', () => {
+  if (state.activeId) window.tabbar.goForward(state.activeId)
+})
+
+reloadBtn.addEventListener('click', () => {
+  if (state.activeId) window.tabbar.reload(state.activeId)
 })
 
 omnibox.addEventListener('keydown', (e) => {

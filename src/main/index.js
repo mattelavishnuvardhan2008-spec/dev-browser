@@ -1,8 +1,4 @@
-const { app, BaseWindow, nativeTheme } = require('electron')
-const path = require('node:path')
-const os = require('node:os')
-
-app.setPath('userData', path.join(os.tmpdir(), 'dev-browser'))
+const { app, BaseWindow, nativeTheme, Menu } = require('electron')
 const { TabManager } = require('./tabs')
 
 nativeTheme.themeSource = 'dark'
@@ -17,10 +13,15 @@ function createWindow() {
     width: 1280,
     height: 820,
     backgroundColor: '#0b0d10',
+    autoHideMenuBar: true,
     ...(isMac
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } }
       : {}),
   })
+
+  if (typeof win.setMenuBarVisibility === 'function') {
+    win.setMenuBarVisibility(false)
+  }
 
   tabManager = new TabManager(win)
 
@@ -32,6 +33,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null)
   createWindow()
   app.on('activate', () => {
     if (BaseWindow.getAllWindows().length === 0) createWindow()
