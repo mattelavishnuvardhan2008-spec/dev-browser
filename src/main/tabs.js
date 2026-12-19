@@ -9,6 +9,7 @@ class TabManager {
     this.win = win
     this.tabs = new Map()
     this.activeId = null
+    this.getSidebarWidth = () => 0
 
     this.tabBar = new WebContentsView({
       webPreferences: {
@@ -31,6 +32,9 @@ class TabManager {
     ipcMain.handle('tabs:back', (_e, id) => this.back(id))
     ipcMain.handle('tabs:forward', (_e, id) => this.forward(id))
     ipcMain.handle('tabs:reload', (_e, id) => this.reload(id))
+    ipcMain.handle('sidebar:toggle-from-tabbar', () => {
+      // handled by SidebarManager via same IPC channel below if needed
+    })
 
     this.tabBar.webContents.on('before-input-event', (event, input) => {
       this.handleShortcut(event, input)
@@ -149,6 +153,9 @@ class TabManager {
   layout() {
     if (this.win.isDestroyed()) return
     const { width, height } = this.win.getContentBounds()
+    const sidebarWidth = this.getSidebarWidth()
+    const tabContentWidth = Math.max(0, width - sidebarWidth)
+
     this.tabBar.setBounds({ x: 0, y: 0, width, height: TAB_BAR_HEIGHT })
 
     for (const [id, view] of this.tabs) {
@@ -156,7 +163,7 @@ class TabManager {
         view.setBounds({
           x: 0,
           y: TAB_BAR_HEIGHT,
-          width,
+          width: tabContentWidth,
           height: height - TAB_BAR_HEIGHT,
         })
         view.setVisible(true)

@@ -84,6 +84,16 @@ body {
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
+#toggle-sidebar {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
 
 #nav {
   display: flex;

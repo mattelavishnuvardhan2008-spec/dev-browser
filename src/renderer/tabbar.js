@@ -4,6 +4,7 @@ const omnibox = document.getElementById('omnibox')
 const backBtn = document.getElementById('back')
 const forwardBtn = document.getElementById('forward')
 const reloadBtn = document.getElementById('reload')
+const toggleSidebarBtn = document.getElementById('toggle-sidebar')
 
 let state = { activeId: null, tabs: [], canGoBack: false, canGoForward: false }
 
@@ -64,6 +65,10 @@ forwardBtn.addEventListener('click', () => {
 
 reloadBtn.addEventListener('click', () => {
   if (state.activeId) window.tabbar.reload(state.activeId)
+})
+
+toggleSidebarBtn.addEventListener('click', () => {
+  window.tabbar.toggleSidebar()
 })
 
 omnibox.addEventListener('keydown', (e) => {

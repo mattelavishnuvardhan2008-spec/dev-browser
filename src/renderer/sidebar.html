@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'"
+    />
+    <link rel="stylesheet" href="sidebar.css" />
+  </head>
+  <body>
+    <header class="sidebar-header">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-panel="news">Dev News</button>
+        <button class="panel-tab" data-panel="ai">AI</button>
+        <button class="panel-tab" data-panel="git">Git</button>
+        <button class="panel-tab" data-panel="deploy">Deploy</button>
+      </div>
+      <button id="close-sidebar" title="Close sidebar">×</button>
+    </header>
+
+    <main id="panel-news" class="panel active">
+      <div class="panel-toolbar">
+        <span id="news-status">Loading developer news…</span>
+        <button id="refresh-news" title="Refresh">⟳</button>
+      </div>
+      <div id="news-list" class="news-list"></div>
+    </main>
+
+    <main id="panel-ai" class="panel">
+      <div class="placeholder">
+        <h3>AI Space</h3>
+        <p>Connect your own Gemini / OpenAI / local model in the next milestone.</p>
+      </div>
+    </main>
+
+    <main id="panel-git" class="panel">
+      <div class="placeholder">
+        <h3>Git &amp; GitHub</h3>
+        <p>Push code to your repos directly from here in a later milestone.</p>
+      </div>
+    </main>
+
+    <main id="panel-deploy" class="panel">
+      <div class="placeholder">
+        <h3>Deployments</h3>
+        <p>Vercel / Netlify deployment status will live here.</p>
+      </div>
+    </main>
+
+    <script src="sidebar.js"></script>
+  </body>
+</html>

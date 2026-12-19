@@ -1,10 +1,12 @@
 const { app, BaseWindow, nativeTheme, Menu } = require('electron')
 const { TabManager } = require('./tabs')
+const { SidebarManager } = require('./sidebar')
 
 nativeTheme.themeSource = 'dark'
 
 let win = null
 let tabManager = null
+let sidebarManager = null
 
 function createWindow() {
   const isMac = process.platform === 'darwin'
@@ -25,8 +27,20 @@ function createWindow() {
 
   tabManager = new TabManager(win)
 
+  sidebarManager = new SidebarManager(win, {
+    onLayoutChange: () => tabManager.layout(),
+    openInNewTab: (url) => tabManager.addTab(url),
+  })
+
+  tabManager.getSidebarWidth = () => sidebarManager.getWidth()
+  tabManager.layout()
+
+  win.on('resize', () => sidebarManager.layout())
+
   win.on('closed', () => {
+    if (sidebarManager) sidebarManager.destroy()
     if (tabManager) tabManager.destroy()
+    sidebarManager = null
     tabManager = null
     win = null
   })
