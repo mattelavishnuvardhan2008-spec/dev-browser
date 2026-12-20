@@ -110,12 +110,14 @@ class PrivacyManager {
   async setupAdblock() {
     try {
       const { ElectronBlocker } = require('@ghostery/adblocker-electron')
+      const { Request } = require('@ghostery/adblocker')
       const fetchFn = global.fetch || require('cross-fetch')
       const blocker = await Promise.race([
         ElectronBlocker.fromPrebuiltAdsAndTracking(fetchFn),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
       ])
       this.blocker = blocker
+      this.Request = Request
     } catch {
       this.blocker = null
     }
@@ -140,19 +142,28 @@ class PrivacyManager {
 
       if (this.blocker) {
         try {
-          const matched = this.blocker.match({
-            type: mapType(details.resourceType),
-            url,
-            sourceUrl: details.referrer || '',
-          })
-          if (matched) {
+          const request = this.Request
+            ? this.Request.fromRawDetails({
+                type: details.resourceType,
+                url,
+                sourceUrl: details.referrer || '',
+              })
+            : {
+                type: mapType(details.resourceType),
+                url,
+                sourceUrl: details.referrer || '',
+              }
+
+          const matched = this.blocker.match(request)
+          // Only cancel when the engine actually matched a filter
+          if (matched && matched.match) {
             this.bumpBlocked()
             if (matched.redirect) return callback({ redirectURL: matched.redirect })
             return callback({ cancel: true })
           }
           return callback({})
         } catch {
-          // fall through to fallback
+          // fall through to fallback list
         }
       }
 
