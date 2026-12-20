@@ -4,12 +4,26 @@ const crypto = require('node:crypto')
 
 const TAB_BAR_HEIGHT = 44
 
+function safeHandle(channel, handler) {
+  ipcMain.removeHandler(channel)
+  ipcMain.handle(channel, handler)
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
 class TabManager {
   constructor(win) {
     this.win = win
     this.tabs = new Map()
     this.activeId = null
     this.getSidebarWidth = () => 0
+    this.onActiveChange = null
 
     this.tabBar = new WebContentsView({
       webPreferences: {
@@ -25,16 +39,13 @@ class TabManager {
 
     win.on('resize', () => this.layout())
 
-    ipcMain.handle('tabs:create', (_e, url) => this.addTab(url || 'https://example.com'))
-    ipcMain.handle('tabs:activate', (_e, id) => this.activate(id))
-    ipcMain.handle('tabs:close', (_e, id) => this.close(id))
-    ipcMain.handle('tabs:navigate', (_e, id, url) => this.navigate(id, url))
-    ipcMain.handle('tabs:back', (_e, id) => this.back(id))
-    ipcMain.handle('tabs:forward', (_e, id) => this.forward(id))
-    ipcMain.handle('tabs:reload', (_e, id) => this.reload(id))
-    ipcMain.handle('sidebar:toggle-from-tabbar', () => {
-      // handled by SidebarManager via same IPC channel below if needed
-    })
+    safeHandle('tabs:create', (_e, url) => this.addTab(url || 'https://example.com'))
+    safeHandle('tabs:activate', (_e, id) => this.activate(id))
+    safeHandle('tabs:close', (_e, id) => this.close(id))
+    safeHandle('tabs:navigate', (_e, id, url) => this.navigate(id, url))
+    safeHandle('tabs:back', (_e, id) => this.back(id))
+    safeHandle('tabs:forward', (_e, id) => this.forward(id))
+    safeHandle('tabs:reload', (_e, id) => this.reload(id))
 
     this.tabBar.webContents.on('before-input-event', (event, input) => {
       this.handleShortcut(event, input)
@@ -150,6 +161,21 @@ class TabManager {
     if (view) view.webContents.reload()
   }
 
+  reloadActive() {
+    if (this.activeId) this.reload(this.activeId)
+  }
+
+  getActiveInfo() {
+    const view = this.activeId ? this.tabs.get(this.activeId) : null
+    const url = view ? view.webContents.getURL() : ''
+    return {
+      id: this.activeId,
+      url,
+      title: view ? view.webContents.getTitle() : '',
+      host: hostOf(url),
+    }
+  }
+
   layout() {
     if (this.win.isDestroyed()) return
     const { width, height } = this.win.getContentBounds()
@@ -174,18 +200,20 @@ class TabManager {
   }
 
   emit() {
-    if (this.tabBar.webContents.isDestroyed()) return
-    const activeView = this.activeId ? this.tabs.get(this.activeId) : null
-    this.tabBar.webContents.send('tabs:updated', {
-      activeId: this.activeId,
-      canGoBack: activeView ? activeView.webContents.navigationHistory.canGoBack() : false,
-      canGoForward: activeView ? activeView.webContents.navigationHistory.canGoForward() : false,
-      tabs: [...this.tabs.entries()].map(([id, view]) => ({
-        id,
-        title: view.webContents.getTitle() || 'New Tab',
-        url: view.webContents.getURL(),
-      })),
-    })
+    if (!this.tabBar.webContents.isDestroyed()) {
+      const activeView = this.activeId ? this.tabs.get(this.activeId) : null
+      this.tabBar.webContents.send('tabs:updated', {
+        activeId: this.activeId,
+        canGoBack: activeView ? activeView.webContents.navigationHistory.canGoBack() : false,
+        canGoForward: activeView ? activeView.webContents.navigationHistory.canGoForward() : false,
+        tabs: [...this.tabs.entries()].map(([id, view]) => ({
+          id,
+          title: view.webContents.getTitle() || 'New Tab',
+          url: view.webContents.getURL(),
+        })),
+      })
+    }
+    if (this.onActiveChange) this.onActiveChange(this.getActiveInfo())
   }
 
   destroy() {

@@ -11,14 +11,16 @@
   <body>
     <header class="sidebar-header">
       <div class="panel-tabs">
-        <button class="panel-tab active" data-panel="news">Dev News</button>
+        <button class="panel-tab active" data-panel="news">News</button>
         <button class="panel-tab" data-panel="ai">AI</button>
         <button class="panel-tab" data-panel="git">Git</button>
         <button class="panel-tab" data-panel="deploy">Deploy</button>
+        <button class="panel-tab" data-panel="privacy">Privacy</button>
       </div>
       <button id="close-sidebar" title="Close sidebar">×</button>
     </header>
 
+    <!-- DEV NEWS -->
     <main id="panel-news" class="panel active">
       <div class="panel-toolbar">
         <span id="news-status">Loading developer news…</span>
@@ -27,24 +29,195 @@
       <div id="news-list" class="news-list"></div>
     </main>
 
+    <!-- AI SPACE -->
     <main id="panel-ai" class="panel">
-      <div class="placeholder">
-        <h3>AI Space</h3>
-        <p>Connect your own Gemini / OpenAI / local model in the next milestone.</p>
+      <div class="ai-topbar">
+        <span id="ai-config-summary">AI: loading…</span>
+        <button id="toggle-ai-settings" title="AI Settings">⚙ Settings</button>
       </div>
+
+      <form id="ai-settings" class="ai-settings hidden">
+        <label>
+          Provider
+          <select id="ai-provider">
+            <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Ollama, LM Studio)</option>
+            <option value="gemini">Google Gemini</option>
+          </select>
+        </label>
+
+        <label>
+          Base URL
+          <input id="ai-base-url" type="text" placeholder="https://api.openai.com/v1" />
+        </label>
+
+        <label>
+          Model
+          <input id="ai-model" type="text" placeholder="gpt-4o-mini / gemini-2.5-flash / llama3.2" />
+        </label>
+
+        <label>
+          API Key <span class="hint">(leave blank to keep saved; not needed for localhost Ollama)</span>
+          <input id="ai-api-key" type="password" placeholder="Paste your own API key" autocomplete="off" />
+        </label>
+
+        <div class="ai-settings-actions">
+          <button type="submit" id="save-ai-settings">Save</button>
+          <button type="button" id="clear-ai-key">Clear key</button>
+          <span id="ai-save-status"></span>
+        </div>
+      </form>
+
+      <div id="ai-messages" class="ai-messages">
+        <div class="ai-empty">Ask anything. Your key and chats stay on this machine.</div>
+      </div>
+
+      <form id="ai-form" class="ai-composer">
+        <textarea id="ai-input" rows="3" placeholder="Ask AI… (Ctrl+Enter to send)"></textarea>
+        <div class="ai-composer-actions">
+          <button type="submit" id="ai-send">Send</button>
+          <button type="button" id="ai-stop" disabled>Stop</button>
+          <button type="button" id="ai-clear">Clear</button>
+        </div>
+      </form>
     </main>
 
+    <!-- GIT / GITHUB -->
     <main id="panel-git" class="panel">
-      <div class="placeholder">
-        <h3>Git &amp; GitHub</h3>
-        <p>Push code to your repos directly from here in a later milestone.</p>
+      <div id="git-account-box" class="box">
+        <div class="row-between">
+          <span id="github-status">Not connected</span>
+          <button id="github-logout" class="hidden">Logout</button>
+        </div>
+
+        <label class="field">
+          GitHub OAuth App Client ID
+          <span class="hint">Settings → Developer settings → OAuth Apps → Enable Device Flow</span>
+          <div class="row-inline">
+            <input id="github-client-id" type="text" placeholder="Paste Client ID" />
+            <button id="save-github-client">Save</button>
+          </div>
+        </label>
+
+        <button id="github-connect">Connect GitHub (Device Flow)</button>
+
+        <div id="github-device-box" class="device-box hidden">
+          <div class="hint">Enter this code on GitHub (a tab opened for you):</div>
+          <div id="github-user-code" class="user-code">----</div>
+          <button type="button" id="copy-user-code">Copy code</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="row-inline">
+          <button id="load-repos">Load my repos</button>
+          <span id="repo-status" class="hint"></span>
+        </div>
+
+        <label class="field">
+          Repository
+          <select id="git-repo">
+            <option value="">Connect GitHub & load repos…</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Branch
+          <input id="git-branch" type="text" value="main" />
+        </label>
+
+        <label class="field">
+          File path in repo (e.g. src/app.js)
+          <input id="git-path" type="text" placeholder="src/hello.js" />
+        </label>
+
+        <label class="field">
+          Commit message
+          <input id="git-message" type="text" placeholder="Update file via Dev Browser" />
+        </label>
+
+        <label class="field">
+          Code / content
+          <textarea id="git-content" rows="8" placeholder="Paste or receive code from AI…"></textarea>
+        </label>
+
+        <div class="row-inline">
+          <button id="git-preview">Preview Diff</button>
+          <button id="git-push">Commit &amp; Push</button>
+        </div>
+
+        <div id="git-status" class="status-line"></div>
+        <div id="git-diff" class="git-diff"></div>
       </div>
     </main>
 
+    <!-- DEPLOYMENTS -->
     <main id="panel-deploy" class="panel">
-      <div class="placeholder">
-        <h3>Deployments</h3>
-        <p>Vercel / Netlify deployment status will live here.</p>
+      <div class="box">
+        <div class="row-between">
+          <span id="deploy-connection-status" class="hint">No tokens saved</span>
+          <button id="deploy-refresh">⟳ Refresh</button>
+        </div>
+
+        <label class="field">
+          Vercel Token <span class="hint">(optional)</span>
+          <input id="vercel-token" type="password" placeholder="Paste Vercel token" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          Vercel Team ID <span class="hint">(optional, if deployments list is empty)</span>
+          <input id="vercel-team-id" type="text" placeholder="team_xxx" />
+        </label>
+
+        <label class="field">
+          Netlify Token <span class="hint">(optional)</span>
+          <input id="netlify-token" type="password" placeholder="Paste Netlify token" autocomplete="off" />
+        </label>
+
+        <div class="row-inline">
+          <button id="save-deploy-tokens">Save tokens</button>
+          <span id="deploy-save-status" class="hint"></span>
+        </div>
+      </div>
+
+      <div id="deploy-status" class="panel-toolbar">
+        <span>Deployments</span>
+      </div>
+      <div id="deploy-list" class="news-list"></div>
+    </main>
+
+    <!-- PRIVACY -->
+    <main id="panel-privacy" class="panel">
+      <div class="box">
+        <div class="privacy-counter">
+          <div class="big-number" id="privacy-blocked-count">0</div>
+          <div class="hint">ads &amp; trackers blocked this session</div>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="toggle-adblock" checked />
+          <span>Block ads &amp; trackers</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="toggle-gpc" checked />
+          <span>Send Global Privacy Control (Sec-GPC: 1)</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="toggle-dnt" checked />
+          <span>Send Do Not Track (DNT: 1)</span>
+        </label>
+      </div>
+
+      <div class="box">
+        <div class="hint">Active site</div>
+        <div id="privacy-active-host" class="active-host">(no site)</div>
+        <button id="privacy-allow-site">Allow ads on this site</button>
+      </div>
+
+      <div class="box">
+        <button id="privacy-clear-data">Clear cookies &amp; cache</button>
+        <span id="privacy-clear-status" class="hint"></span>
       </div>
     </main>
 
