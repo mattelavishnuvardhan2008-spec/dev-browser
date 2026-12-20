@@ -107,74 +107,72 @@ class PrivacyManager {
     if (this.onStatsChange) this.onStatsChange(this.getState())
   }
 
-  async setupAdblock() {
-    try {
-      const { ElectronBlocker } = require('@ghostery/adblocker-electron')
-      const { Request } = require('@ghostery/adblocker')
-      const fetchFn = global.fetch || require('cross-fetch')
-      const blocker = await Promise.race([
-        ElectronBlocker.fromPrebuiltAdsAndTracking(fetchFn),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
-      ])
-      this.blocker = blocker
-      this.Request = Request
-    } catch {
-      this.blocker = null
+async setupAdblock() {
+  try {
+    const { ElectronBlocker } = require('@ghostery/adblocker-electron')
+    const { Request } = require('@ghostery/adblocker')
+    const fetchFn = global.fetch || require('cross-fetch')
+    const blocker = await Promise.race([
+      ElectronBlocker.fromPrebuiltAdsAndTracking(fetchFn),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
+    ])
+    this.blocker = blocker
+    this.Request = Request
+  } catch {
+    this.blocker = null
+  }
+
+  this.session.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    if (!this.settings.adblockEnabled) return callback({})
+
+    const url = details.url || ''
+    if (
+      url.startsWith('devtools://') ||
+      url.startsWith('chrome-extension://') ||
+      url.startsWith('file://')
+    ) {
+      return callback({})
     }
 
-    this.session.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
-      if (!this.settings.adblockEnabled) return callback({})
+    // ✅ NEVER block top-level page navigation
+    if (details.resourceType === 'mainFrame') {
+      return callback({})
+    }
 
-      const url = details.url || ''
-      if (
-        url.startsWith('devtools://') ||
-        url.startsWith('chrome-extension://') ||
-        url.startsWith('file://')
-      ) {
-        return callback({})
-      }
+    const host = hostOf(url)
+    const sourceHost = hostOf(details.referrer || '')
+    if (this.isAllowed(host) || this.isAllowed(sourceHost)) {
+      return callback({})
+    }
 
-      const host = hostOf(url)
-      const sourceHost = hostOf(details.referrer || '')
-      if (this.isAllowed(host) || this.isAllowed(sourceHost)) {
-        return callback({})
-      }
+    if (this.blocker && this.Request) {
+      try {
+        const request = this.Request.fromRawDetails({
+          type: details.resourceType,
+          url,
+          sourceUrl: details.referrer || '',
+        })
 
-      if (this.blocker) {
-        try {
-          const request = this.Request
-            ? this.Request.fromRawDetails({
-                type: details.resourceType,
-                url,
-                sourceUrl: details.referrer || '',
-              })
-            : {
-                type: mapType(details.resourceType),
-                url,
-                sourceUrl: details.referrer || '',
-              }
-
-          const matched = this.blocker.match(request)
-          // Only cancel when the engine actually matched a filter
-          if (matched && matched.match) {
-            this.bumpBlocked()
-            if (matched.redirect) return callback({ redirectURL: matched.redirect })
-            return callback({ cancel: true })
-          }
-          return callback({})
-        } catch {
-          // fall through to fallback list
+        const matched = this.blocker.match(request)
+        if (matched && matched.match) {
+          this.bumpBlocked()
+          if (matched.redirect) return callback({ redirectURL: matched.redirect })
+          return callback({ cancel: true })
         }
+        return callback({})
+      } catch {
+        // fall through to fallback list
       }
+    }
 
-      if (FALLBACK_AD_HOSTS.some((h) => host === h || host.endsWith('.' + h))) {
-        this.bumpBlocked()
-        return callback({ cancel: true })
-      }
+    if (FALLBACK_AD_HOSTS.some((h) => host === h || host.endsWith('.' + h))) {
+      this.bumpBlocked()
+      return callback({ cancel: true })
+    }
 
-      callback({})
-    })
-  }
+    callback({})
+  })
+}
 
   getState() {
     return {
