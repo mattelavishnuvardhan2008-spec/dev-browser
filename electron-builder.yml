@@ -1,0 +1,32 @@
+appId: com.devteam.devbrowser
+productName: Dev Browser
+copyright: Copyright © 2026
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - assets/**/*
+  - package.json
+asar: true
+win:
+  target: [nsis]
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+mac:
+  target: [dmg, zip]
+  icon: build/icons
+  category: public.app-category.developer-tools
+linux:
+  target: [AppImage, deb]
+  icon: build/icons
+  category: Development
+publish:
+  provider: github
+  owner: mattelavishnuvardhan2008-spec
+  repo: dev-browser
+  releaseType: release

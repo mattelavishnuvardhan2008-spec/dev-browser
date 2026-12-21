@@ -1,226 +1,200 @@
 <!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'"
-    />
-    <link rel="stylesheet" href="sidebar.css" />
-  </head>
-  <body>
-    <header class="sidebar-header">
-      <div class="panel-tabs">
-        <button class="panel-tab active" data-panel="news">News</button>
-        <button class="panel-tab" data-panel="ai">AI</button>
-        <button class="panel-tab" data-panel="git">Git</button>
-        <button class="panel-tab" data-panel="deploy">Deploy</button>
-        <button class="panel-tab" data-panel="privacy">Privacy</button>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+  <link rel="stylesheet" href="sidebar.css" />
+</head>
+<body>
+  <header class="sidebar-header">
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-panel="news">News</button>
+      <button class="panel-tab" data-panel="ai">AI</button>
+      <button class="panel-tab" data-panel="git">Git</button>
+      <button class="panel-tab" data-panel="deploy">Deploy</button>
+      <button class="panel-tab" data-panel="privacy">Privacy</button>
+      <button class="panel-tab" data-panel="marks">Marks</button>
+      <button class="panel-tab" data-panel="settings">Settings</button>
+    </div>
+    <button id="close-sidebar" title="Close sidebar">×</button>
+  </header>
+
+  <main id="panel-news" class="panel active">
+    <div class="panel-toolbar">
+      <span id="news-status">Loading developer news…</span>
+      <button id="refresh-news" title="Refresh">⟳</button>
+    </div>
+    <div id="news-list" class="news-list"></div>
+  </main>
+
+  <main id="panel-ai" class="panel">
+    <div class="ai-topbar">
+      <span id="ai-config-summary">AI: loading…</span>
+      <button id="toggle-ai-settings">⚙ Settings</button>
+    </div>
+    <form id="ai-settings" class="ai-settings hidden">
+      <label>Provider
+        <select id="ai-provider">
+          <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Ollama, LM Studio)</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+      </label>
+      <label>Base URL
+        <input id="ai-base-url" type="text" placeholder="https://api.openai.com/v1" />
+      </label>
+      <label>Model
+        <input id="ai-model" type="text" placeholder="gpt-4o-mini / gemini-3.5-flash-lite / llama3.2" />
+      </label>
+      <label>API Key <span class="hint">(blank keeps saved key; not needed for local Ollama)</span>
+        <input id="ai-api-key" type="password" placeholder="Paste your own API key" autocomplete="off" />
+      </label>
+      <div class="ai-settings-actions">
+        <button type="submit" id="save-ai-settings">Save</button>
+        <button type="button" id="clear-ai-key">Clear key</button>
+        <span id="ai-save-status"></span>
       </div>
-      <button id="close-sidebar" title="Close sidebar">×</button>
-    </header>
-
-    <!-- DEV NEWS -->
-    <main id="panel-news" class="panel active">
-      <div class="panel-toolbar">
-        <span id="news-status">Loading developer news…</span>
-        <button id="refresh-news" title="Refresh">⟳</button>
+    </form>
+    <div id="ai-messages" class="ai-messages">
+      <div class="ai-empty">Ask anything. Your key and chats stay on this machine.</div>
+    </div>
+    <form id="ai-form" class="ai-composer">
+      <textarea id="ai-input" rows="3" placeholder="Ask AI… (Ctrl+Enter to send)"></textarea>
+      <div class="ai-composer-actions">
+        <button type="submit" id="ai-send">Send</button>
+        <button type="button" id="ai-stop" disabled>Stop</button>
+        <button type="button" id="ai-clear">Clear</button>
       </div>
-      <div id="news-list" class="news-list"></div>
-    </main>
+    </form>
+  </main>
 
-    <!-- AI SPACE -->
-    <main id="panel-ai" class="panel">
-      <div class="ai-topbar">
-        <span id="ai-config-summary">AI: loading…</span>
-        <button id="toggle-ai-settings" title="AI Settings">⚙ Settings</button>
+  <main id="panel-git" class="panel">
+    <div id="git-account-box" class="box">
+      <div class="row-between">
+        <span id="github-status">Not connected</span>
+        <button id="github-logout" class="hidden">Logout</button>
       </div>
-
-      <form id="ai-settings" class="ai-settings hidden">
-        <label>
-          Provider
-          <select id="ai-provider">
-            <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Ollama, LM Studio)</option>
-            <option value="gemini">Google Gemini</option>
-          </select>
-        </label>
-
-        <label>
-          Base URL
-          <input id="ai-base-url" type="text" placeholder="https://api.openai.com/v1" />
-        </label>
-
-        <label>
-          Model
-          <input id="ai-model" type="text" placeholder="gpt-4o-mini / gemini-2.5-flash / llama3.2" />
-        </label>
-
-        <label>
-          API Key <span class="hint">(leave blank to keep saved; not needed for localhost Ollama)</span>
-          <input id="ai-api-key" type="password" placeholder="Paste your own API key" autocomplete="off" />
-        </label>
-
-        <div class="ai-settings-actions">
-          <button type="submit" id="save-ai-settings">Save</button>
-          <button type="button" id="clear-ai-key">Clear key</button>
-          <span id="ai-save-status"></span>
+      <label class="field">GitHub OAuth App Client ID
+        <span class="hint">Settings → Developer settings → OAuth Apps → Enable Device Flow</span>
+        <div class="row-inline">
+          <input id="github-client-id" type="text" placeholder="Paste Client ID" />
+          <button id="save-github-client">Save</button>
         </div>
+      </label>
+      <button id="github-connect">Connect GitHub (Device Flow)</button>
+      <div id="github-device-box" class="device-box hidden">
+        <div class="hint">Enter this code on GitHub (tab opened):</div>
+        <div id="github-user-code" class="user-code">----</div>
+        <button type="button" id="copy-user-code">Copy code</button>
+      </div>
+    </div>
+    <div class="box">
+      <div class="row-inline">
+        <button id="load-repos">Load my repos</button>
+        <span id="repo-status" class="hint"></span>
+      </div>
+      <label class="field">Repository<select id="git-repo"><option value="">Connect GitHub & load repos…</option></select></label>
+      <label class="field">Branch<input id="git-branch" type="text" value="main" /></label>
+      <label class="field">File path in repo (e.g. src/app.js)<input id="git-path" type="text" placeholder="src/hello.js" /></label>
+      <label class="field">Commit message<input id="git-message" type="text" placeholder="Update file via Dev Browser" /></label>
+      <label class="field">Code / content<textarea id="git-content" rows="7" placeholder="Paste or receive code from AI…"></textarea></label>
+      <div class="row-inline">
+        <button id="git-preview">Preview Diff</button>
+        <button id="git-push">Commit &amp; Push</button>
+      </div>
+      <div id="git-status" class="status-line"></div>
+      <div id="git-diff" class="git-diff"></div>
+    </div>
+  </main>
+
+  <main id="panel-deploy" class="panel">
+    <div class="box">
+      <div class="row-between">
+        <span id="deploy-connection-status" class="hint">No tokens saved</span>
+        <button id="deploy-refresh">⟳ Refresh</button>
+      </div>
+      <label class="field">Vercel Token <span class="hint">(optional)</span><input id="vercel-token" type="password" placeholder="Paste Vercel token" autocomplete="off" /></label>
+      <label class="field">Vercel Team ID <span class="hint">(optional)</span><input id="vercel-team-id" type="text" placeholder="team_xxx" /></label>
+      <label class="field">Netlify Token <span class="hint">(optional)</span><input id="netlify-token" type="password" placeholder="Paste Netlify token" autocomplete="off" /></label>
+      <div class="row-inline">
+        <button id="save-deploy-tokens">Save tokens</button>
+        <span id="deploy-save-status" class="hint"></span>
+      </div>
+    </div>
+    <div class="panel-toolbar"><span>Deployments</span></div>
+    <div id="deploy-list" class="news-list"></div>
+  </main>
+
+  <main id="panel-privacy" class="panel">
+    <div class="box">
+      <div class="privacy-counter">
+        <div class="big-number" id="privacy-blocked-count">0</div>
+        <div class="hint">ads &amp; trackers blocked this session</div>
+      </div>
+      <label class="toggle-row"><input type="checkbox" id="toggle-adblock" checked /><span>Block ads &amp; trackers</span></label>
+      <label class="toggle-row"><input type="checkbox" id="toggle-gpc" checked /><span>Send Global Privacy Control (Sec-GPC: 1)</span></label>
+      <label class="toggle-row"><input type="checkbox" id="toggle-dnt" checked /><span>Send Do Not Track (DNT: 1)</span></label>
+    </div>
+    <div class="box">
+      <div class="hint">Active site</div>
+      <div id="privacy-active-host" class="active-host">(no site)</div>
+      <button id="privacy-allow-site">Allow ads on this site</button>
+    </div>
+    <div class="box">
+      <button id="privacy-clear-data">Clear cookies &amp; cache</button>
+      <span id="privacy-clear-status" class="hint"></span>
+    </div>
+  </main>
+
+  <main id="panel-marks" class="panel">
+    <div class="box">
+      <div class="row-between">
+        <span class="hint">Bookmarks &amp; History</span>
+        <button id="marks-bookmark-current">Bookmark current tab</button>
+      </div>
+      <form id="bookmark-form" class="field">
+        <input id="bm-title" type="text" placeholder="Title (optional)" />
+        <input id="bm-url" type="text" placeholder="https://example.com" />
+        <button type="submit">Add bookmark</button>
       </form>
-
-      <div id="ai-messages" class="ai-messages">
-        <div class="ai-empty">Ask anything. Your key and chats stay on this machine.</div>
+      <div class="hint">Bookmarks</div>
+      <div id="bookmarks-list" class="list"></div>
+      <div class="row-between">
+        <span class="hint">History</span>
+        <button id="clear-history">Clear all</button>
       </div>
+      <div id="history-list" class="list"></div>
+      <div id="marks-status" class="status-line"></div>
+    </div>
+  </main>
 
-      <form id="ai-form" class="ai-composer">
-        <textarea id="ai-input" rows="3" placeholder="Ask AI… (Ctrl+Enter to send)"></textarea>
-        <div class="ai-composer-actions">
-          <button type="submit" id="ai-send">Send</button>
-          <button type="button" id="ai-stop" disabled>Stop</button>
-          <button type="button" id="ai-clear">Clear</button>
-        </div>
-      </form>
-    </main>
-
-    <!-- GIT / GITHUB -->
-    <main id="panel-git" class="panel">
-      <div id="git-account-box" class="box">
-        <div class="row-between">
-          <span id="github-status">Not connected</span>
-          <button id="github-logout" class="hidden">Logout</button>
-        </div>
-
-        <label class="field">
-          GitHub OAuth App Client ID
-          <span class="hint">Settings → Developer settings → OAuth Apps → Enable Device Flow</span>
-          <div class="row-inline">
-            <input id="github-client-id" type="text" placeholder="Paste Client ID" />
-            <button id="save-github-client">Save</button>
-          </div>
-        </label>
-
-        <button id="github-connect">Connect GitHub (Device Flow)</button>
-
-        <div id="github-device-box" class="device-box hidden">
-          <div class="hint">Enter this code on GitHub (a tab opened for you):</div>
-          <div id="github-user-code" class="user-code">----</div>
-          <button type="button" id="copy-user-code">Copy code</button>
-        </div>
+  <main id="panel-settings" class="panel">
+    <div class="box">
+      <div class="hint">Appearance</div>
+      <div class="segmented">
+        <button id="theme-dark" data-theme-choice="dark">Black (Dark)</button>
+        <button id="theme-light" data-theme-choice="light">White (Light)</button>
       </div>
-
-      <div class="box">
-        <div class="row-inline">
-          <button id="load-repos">Load my repos</button>
-          <span id="repo-status" class="hint"></span>
-        </div>
-
-        <label class="field">
-          Repository
-          <select id="git-repo">
-            <option value="">Connect GitHub & load repos…</option>
-          </select>
-        </label>
-
-        <label class="field">
-          Branch
-          <input id="git-branch" type="text" value="main" />
-        </label>
-
-        <label class="field">
-          File path in repo (e.g. src/app.js)
-          <input id="git-path" type="text" placeholder="src/hello.js" />
-        </label>
-
-        <label class="field">
-          Commit message
-          <input id="git-message" type="text" placeholder="Update file via Dev Browser" />
-        </label>
-
-        <label class="field">
-          Code / content
-          <textarea id="git-content" rows="8" placeholder="Paste or receive code from AI…"></textarea>
-        </label>
-
-        <div class="row-inline">
-          <button id="git-preview">Preview Diff</button>
-          <button id="git-push">Commit &amp; Push</button>
-        </div>
-
-        <div id="git-status" class="status-line"></div>
-        <div id="git-diff" class="git-diff"></div>
+    </div>
+    <div class="box">
+      <div class="hint">Search engines</div>
+      <label class="field">Normal tabs default<select id="setting-search-engine"></select></label>
+      <label class="field">Private tabs default<select id="setting-private-search-engine"></select></label>
+    </div>
+    <div class="box">
+      <label class="toggle-row"><input type="checkbox" id="setting-auto-update" checked /><span>Check for updates automatically</span></label>
+      <div class="row-between">
+        <span class="hint">Version <span id="updater-version"></span></span>
+        <button id="updater-check">Check for updates</button>
       </div>
-    </main>
+      <div id="updater-status-text" class="status-line"></div>
+      <button id="updater-install" class="hidden">Restart &amp; install update</button>
+    </div>
+    <div class="box">
+      <div class="hint">About</div>
+      <div class="about-row"><span class="logo-mini">&gt;_</span> <strong>Dev Browser</strong> <span class="hint">Private · Fast · Developer-first</span></div>
+    </div>
+  </main>
 
-    <!-- DEPLOYMENTS -->
-    <main id="panel-deploy" class="panel">
-      <div class="box">
-        <div class="row-between">
-          <span id="deploy-connection-status" class="hint">No tokens saved</span>
-          <button id="deploy-refresh">⟳ Refresh</button>
-        </div>
-
-        <label class="field">
-          Vercel Token <span class="hint">(optional)</span>
-          <input id="vercel-token" type="password" placeholder="Paste Vercel token" autocomplete="off" />
-        </label>
-
-        <label class="field">
-          Vercel Team ID <span class="hint">(optional, if deployments list is empty)</span>
-          <input id="vercel-team-id" type="text" placeholder="team_xxx" />
-        </label>
-
-        <label class="field">
-          Netlify Token <span class="hint">(optional)</span>
-          <input id="netlify-token" type="password" placeholder="Paste Netlify token" autocomplete="off" />
-        </label>
-
-        <div class="row-inline">
-          <button id="save-deploy-tokens">Save tokens</button>
-          <span id="deploy-save-status" class="hint"></span>
-        </div>
-      </div>
-
-      <div id="deploy-status" class="panel-toolbar">
-        <span>Deployments</span>
-      </div>
-      <div id="deploy-list" class="news-list"></div>
-    </main>
-
-    <!-- PRIVACY -->
-    <main id="panel-privacy" class="panel">
-      <div class="box">
-        <div class="privacy-counter">
-          <div class="big-number" id="privacy-blocked-count">0</div>
-          <div class="hint">ads &amp; trackers blocked this session</div>
-        </div>
-
-        <label class="toggle-row">
-          <input type="checkbox" id="toggle-adblock" checked />
-          <span>Block ads &amp; trackers</span>
-        </label>
-
-        <label class="toggle-row">
-          <input type="checkbox" id="toggle-gpc" checked />
-          <span>Send Global Privacy Control (Sec-GPC: 1)</span>
-        </label>
-
-        <label class="toggle-row">
-          <input type="checkbox" id="toggle-dnt" checked />
-          <span>Send Do Not Track (DNT: 1)</span>
-        </label>
-      </div>
-
-      <div class="box">
-        <div class="hint">Active site</div>
-        <div id="privacy-active-host" class="active-host">(no site)</div>
-        <button id="privacy-allow-site">Allow ads on this site</button>
-      </div>
-
-      <div class="box">
-        <button id="privacy-clear-data">Clear cookies &amp; cache</button>
-        <span id="privacy-clear-status" class="hint"></span>
-      </div>
-    </main>
-
-    <script src="sidebar.js"></script>
-  </body>
+  <script src="sidebar.js"></script>
+</body>
 </html>

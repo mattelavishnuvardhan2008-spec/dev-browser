@@ -1,124 +1,45 @@
 :root {
-  --bg: #0b0d10;
-  --surface: #12151a;
-  --surface-2: #1a1f26;
-  --text: #e6e9ef;
-  --muted: #8b93a1;
-  --border: #232a33;
+  color-scheme: dark;
+  --bg: #0b0d10; --surface: #12151a; --surface-2: #1a1f26;
+  --text: #e6e9ef; --muted: #8b93a1; --border: #232a33; --accent: #7c5cff;
 }
-
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #f3f5f8; --surface-2: #e7ebf0;
+  --text: #111418; --muted: #5b6470; --border: #d3d9e0; --accent: #6d4aff;
+}
 * { box-sizing: border-box; }
-
 html, body {
-  margin: 0;
-  height: 100%;
-  background: var(--bg);
-  color: var(--text);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  overflow: hidden;
+  margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden;
 }
-
-body {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  -webkit-app-region: drag;
-}
-
-#strip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-
-#tabs {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-}
-
+body { display: flex; align-items: center; gap: 6px; padding: 0 10px; -webkit-app-region: drag; }
+#strip { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+#tabs { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
 .tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  max-width: 200px;
-  min-width: 80px;
-  cursor: pointer;
+  display: flex; align-items: center; gap: 6px; padding: 6px 9px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; max-width: 200px; min-width: 78px; cursor: pointer;
   -webkit-app-region: no-drag;
 }
-
-.tab.active {
-  background: var(--surface-2);
-  border-color: #2f3947;
-}
-
-.tab .title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-.tab .close {
-  opacity: 0.6;
-  padding: 0 2px;
-}
-
+.tab.active { background: var(--surface-2); border-color: var(--accent); }
+.tab.private { border-style: dashed; }
+.tab.private .title::before { content: '◐ '; color: var(--accent); }
+.tab .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tab .close { opacity: 0.65; padding: 0 2px; }
 .tab .close:hover { opacity: 1; }
-
-#new-tab, #nav button {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
+#new-tab, #new-private-tab, #nav button, #toggle-sidebar, #bookmark-btn, #palette-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; height: 28px; cursor: pointer; -webkit-app-region: no-drag;
 }
-#toggle-sidebar {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
-
-#nav {
-  display: flex;
-  gap: 4px;
-  -webkit-app-region: no-drag;
-}
-
-#nav button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
+#new-tab, #new-private-tab, #nav button, #toggle-sidebar, #bookmark-btn { width: 28px; padding: 0; }
+#palette-btn { width: 34px; padding: 0; font-size: 11px; }
+#nav { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+#nav button:disabled { opacity: 0.35; cursor: default; }
+#bookmark-btn.active { color: #fbbf24; border-color: #fbbf24; }
 #omnibox {
-  -webkit-app-region: no-drag;
-  flex: 1.4;
-  min-width: 160px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 7px 14px;
-  outline: none;
+  -webkit-app-region: no-drag; flex: 1.4; min-width: 130px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  border-radius: 999px; padding: 6px 13px; outline: none;
 }
-
-#omnibox:focus {
-  border-color: #3a4a5e;
-  background: var(--surface-2);
-}
+#omnibox:focus { border-color: var(--accent); background: var(--surface-2); }

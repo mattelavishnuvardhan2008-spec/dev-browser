@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 600">
+  <rect x="36" y="36" width="440" height="440" rx="104" fill="#000"/>
+  <path d="M176 176 L276 256 L176 336" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="296" y1="336" x2="392" y2="336" stroke="#fff" stroke-width="36" stroke-linecap="round"/>
+  <text x="256" y="565" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="96" fill="#000">DEV</text>
+</svg>
