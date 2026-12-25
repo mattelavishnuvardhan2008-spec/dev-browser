@@ -1,10 +1,23 @@
 const { app, BaseWindow, nativeTheme, Menu, session } = require('electron')
+const path = require('node:path')
 const { SettingsManager } = require('./services/settings')
 const { TabManager } = require('./tabs')
 const { SidebarManager } = require('./sidebar')
 const { PaletteManager } = require('./palette')
 const { PrivacyManager } = require('./privacy')
 const updaterManager = require('./updater')
+
+function cleanUserAgent() {
+  if (app.userAgentFallback) {
+    app.userAgentFallback = app.userAgentFallback
+      .replace(/\s?Electron\/\S+/gi, '')
+      .replace(/\s?dev-browser\/\S+/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  }
+}
+
+cleanUserAgent()
 
 let win = null
 let tabManager = null
@@ -24,7 +37,9 @@ function applyTheme(theme) {
   const isLight = theme === 'light'
   nativeTheme.themeSource = isLight ? 'light' : 'dark'
   const bg = isLight ? '#ffffff' : '#0b0d10'
-  if (win && !win.isDestroyed() && typeof win.setBackgroundColor === 'function') win.setBackgroundColor(bg)
+  if (win && !win.isDestroyed() && typeof win.setBackgroundColor === 'function') {
+    win.setBackgroundColor(bg)
+  }
   if (tabManager) tabManager.setTheme(theme)
   if (sidebarManager) sidebarManager.setTheme(theme)
   if (paletteManager) paletteManager.setTheme(theme)
@@ -36,7 +51,10 @@ function createWindow() {
   const bg = lastTheme === 'light' ? '#ffffff' : '#0b0d10'
 
   win = new BaseWindow({
-    width: 1280, height: 820, backgroundColor: bg, autoHideMenuBar: true,
+    width: 1280,
+    height: 820,
+    backgroundColor: bg,
+    autoHideMenuBar: true,
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } } : {}),
   })
   if (typeof win.setMenuBarVisibility === 'function') win.setMenuBarVisibility(false)
@@ -45,14 +63,19 @@ function createWindow() {
     settings: settingsManager,
     privacy: privacyManager,
     openPalette: () => paletteManager && paletteManager.open(),
-    onActiveChange: (info) => { if (sidebarManager) sidebarManager.sendActiveInfo(info) },
+    onActiveChange: (info) => {
+      if (sidebarManager) sidebarManager.sendActiveInfo(info)
+    },
   })
 
   sidebarManager = new SidebarManager(win, {
     settings: settingsManager,
     privacy: privacyManager,
     updater: updaterManager,
-    onLayoutChange: () => { if (tabManager) tabManager.layout(); if (paletteManager) paletteManager.layout() },
+    onLayoutChange: () => {
+      if (tabManager) tabManager.layout()
+      if (paletteManager) paletteManager.layout()
+    },
     openInNewTab: (url, opts) => tabManager.addTab(url, opts),
     getActiveInfo: () => tabManager.getActiveInfo(),
     reloadActive: () => tabManager.reloadActive(),
@@ -109,12 +132,19 @@ function createWindow() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
+  cleanUserAgent()
+
   settingsManager = new SettingsManager()
   lastTheme = settingsManager.getTheme()
   nativeTheme.themeSource = lastTheme === 'light' ? 'light' : 'dark'
 
   const defSes = session.defaultSession
   const privSes = session.fromPartition('private')
+
+  const chromePreload = path.join(__dirname, '../preload/google-chrome-preload.js')
+  defSes.setPreloads([chromePreload])
+  privSes.setPreloads([chromePreload])
+
   privacyManager = new PrivacyManager(defSes, (state) => {
     if (sidebarManager) sidebarManager.send('privacy:stats', state)
   })
