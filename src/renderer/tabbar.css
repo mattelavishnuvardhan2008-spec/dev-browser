@@ -1,45 +1,228 @@
 :root {
   color-scheme: dark;
-  --bg: #0b0d10; --surface: #12151a; --surface-2: #1a1f26;
-  --text: #e6e9ef; --muted: #8b93a1; --border: #232a33; --accent: #7c5cff;
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #161616;
+  --surface-3: #222222;
+  --text: #f2f2f2;
+  --muted: #8a8a8a;
+  --border: #262626;
+  --accent-bg: #ffffff;
+  --accent-text: #000000;
 }
+
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #ffffff; --surface: #f3f5f8; --surface-2: #e7ebf0;
-  --text: #111418; --muted: #5b6470; --border: #d3d9e0; --accent: #6d4aff;
+  --bg: #ffffff;
+  --surface: #f7f7f7;
+  --surface-2: #ececec;
+  --surface-3: #dedede;
+  --text: #0a0a0a;
+  --muted: #555555;
+  --border: #d8d8d8;
+  --accent-bg: #000000;
+  --accent-text: #ffffff;
 }
+
 * { box-sizing: border-box; }
+
 html, body {
-  margin: 0; height: 100%; background: var(--bg); color: var(--text);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden;
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
 }
-body { display: flex; align-items: center; gap: 6px; padding: 0 10px; -webkit-app-region: drag; }
-#strip { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
-#tabs { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+
+#mac-spacer { width: 0; }
+body.is-mac #mac-spacer { width: 68px; }
+
+#strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+#tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .tab {
-  display: flex; align-items: center; gap: 6px; padding: 6px 9px;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 8px; max-width: 200px; min-width: 78px; cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  max-width: 200px;
+  min-width: 76px;
+  cursor: pointer;
+  color: var(--muted);
+  -webkit-app-region: no-drag;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tab:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tab.active {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.tab.private .title::before {
+  content: '◐ ';
+  color: var(--text);
+}
+
+.tab .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.tab .mute {
+  opacity: 0.75;
+  font-size: 10px;
+  padding: 0 2px;
+}
+
+.tab .close {
+  opacity: 0.65;
+  padding: 0 2px;
+}
+
+.tab .close:hover { opacity: 1; color: var(--text); }
+
+.divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 2px;
+  flex: 0 0 auto;
+}
+
+button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  border-radius: 8px;
+  height: 28px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button:hover { background: var(--surface-2); }
+
+#new-tab, #new-private-tab, #nav button, #toggle-sidebar, #bookmark-btn {
+  width: 28px;
+  padding: 0;
+}
+
+#palette-btn {
+  width: 34px;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#nav { display: flex; gap: 2px; -webkit-app-region: no-drag; }
+#nav button:disabled { opacity: 0.3; cursor: default; background: transparent; }
+
+#bookmark-btn.active { color: var(--text); }
+
+#omnibox {
+  -webkit-app-region: no-drag;
+  flex: 1.4;
+  min-width: 140px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 14px;
+  outline: none;
+}
+
+#omnibox:focus {
+  border-color: var(--muted);
+  background: var(--surface-2);
+}
+
+#win-controls {
+  display: flex;
+  gap: 2px;
+  margin-left: 4px;
   -webkit-app-region: no-drag;
 }
-.tab.active { background: var(--surface-2); border-color: var(--accent); }
-.tab.private { border-style: dashed; }
-.tab.private .title::before { content: '◐ '; color: var(--accent); }
-.tab .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.tab .close { opacity: 0.65; padding: 0 2px; }
-.tab .close:hover { opacity: 1; }
-#new-tab, #new-private-tab, #nav button, #toggle-sidebar, #bookmark-btn, #palette-btn {
-  background: transparent; border: 1px solid var(--border); color: var(--text);
-  border-radius: 8px; height: 28px; cursor: pointer; -webkit-app-region: no-drag;
+
+#win-controls button {
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 12px;
 }
-#new-tab, #new-private-tab, #nav button, #toggle-sidebar, #bookmark-btn { width: 28px; padding: 0; }
-#palette-btn { width: 34px; padding: 0; font-size: 11px; }
-#nav { display: flex; gap: 4px; -webkit-app-region: no-drag; }
-#nav button:disabled { opacity: 0.35; cursor: default; }
-#bookmark-btn.active { color: #fbbf24; border-color: #fbbf24; }
-#omnibox {
-  -webkit-app-region: no-drag; flex: 1.4; min-width: 130px;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  border-radius: 999px; padding: 6px 13px; outline: none;
+
+#win-close:hover {
+  background: var(--accent-bg);
+  color: var(--accent-text);
 }
-#omnibox:focus { border-color: var(--accent); background: var(--surface-2); }
+
+body.is-mac #win-controls { display: none; }
+
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: no-drag;
+}
+
+.find-bar.hidden { display: none; }
+
+.find-bar input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 5px 8px;
+  outline: none;
+  font: inherit;
+}
+
+.find-bar span { font-size: 11px; color: var(--muted); min-width: 36px; text-align: center; }
+.find-bar button { width: 26px; height: 26px; }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+  <link rel="stylesheet" href="error.css" />
+  <title>Page failed to load</title>
+</head>
+<body>
+  <main class="err-wrap">
+    <div class="err-logo">&gt;_</div>
+    <h1>This page couldn’t be loaded</h1>
+    <p id="err-desc" class="err-desc">Connection failed.</p>
+    <p id="err-url" class="err-url"></p>
+    <div class="err-actions">
+      <button id="err-retry" type="button">Try again</button>
+    </div>
+  </main>
+  <script src="error.js"></script>
+</body>
+</html>

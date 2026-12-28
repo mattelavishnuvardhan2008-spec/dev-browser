@@ -24,7 +24,9 @@ class SidebarManager {
     this.view = new WebContentsView({
       webPreferences: {
         preload: path.join(__dirname, '../preload/sidebar.js'),
-        contextIsolation: true, nodeIntegration: false, sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
       },
     })
     this.view.setBackgroundColor(this.bg())
@@ -33,10 +35,13 @@ class SidebarManager {
     this.registerIpc()
     this.layout()
   }
-  bg() { return this.settings.getTheme() === 'light' ? '#f8f9fb' : '#0f1216' }
+
+  bg() { return this.settings.getTheme() === 'light' ? '#ffffff' : '#0a0a0a' }
+
   send(channel, payload) {
     if (!this.view.webContents.isDestroyed()) this.view.webContents.send(channel, payload)
   }
+
   sendActiveInfo(info) {
     this.lastActiveInfo = info || { url: '', host: '' }
     this.send('tabs:active-info', {
@@ -44,6 +49,7 @@ class SidebarManager {
       allowlisted: this.privacy ? this.privacy.isAllowlisted(this.lastActiveInfo.host) : false,
     })
   }
+
   registerIpc() {
     safeHandle('sidebar:toggle', () => this.toggle())
     safeHandle('sidebar:set-open', (_e, open) => this.setOpen(open))
@@ -103,6 +109,8 @@ class SidebarManager {
       return state
     })
     safeHandle('privacy:clear-data', async () => { await this.privacy.clearBrowsingData(); return { ok: true } })
+    safeHandle('privacy:refresh-filters', () => this.privacy.refreshFilters())
+    safeHandle('privacy:get-filter-status', () => this.privacy.getFilterStatus())
 
     safeHandle('tabs:get-active-info', () => {
       const info = this.getActiveInfo ? this.getActiveInfo() : { url: '', host: '' }
@@ -123,22 +131,27 @@ class SidebarManager {
     safeHandle('history:remove', (_e, id) => this.settings.removeHistory(id))
     safeHandle('history:clear', () => this.settings.clearHistory())
   }
+
   getWidth() { return this.isOpen ? SIDEBAR_WIDTH : 0 }
   toggle() { this.setOpen(!this.isOpen) }
+
   setOpen(open) {
     this.isOpen = Boolean(open)
     this.layout()
     if (this.onLayoutChange) this.onLayoutChange()
     this.send('sidebar:state', { open: this.isOpen })
   }
+
   openPanel(name) {
     this.setOpen(true)
     this.send('sidebar:open-panel', name)
   }
+
   setTheme(theme) {
-    this.view.setBackgroundColor(theme === 'light' ? '#f8f9fb' : '#0f1216')
+    this.view.setBackgroundColor(this.bg())
     this.send('theme:changed', theme)
   }
+
   layout() {
     if (this.win.isDestroyed()) return
     const { width, height } = this.win.getContentBounds()
@@ -147,6 +160,7 @@ class SidebarManager {
     this.view.setBounds({ x: width - w, y: top, width: w, height: height - top })
     this.view.setVisible(this.isOpen)
   }
+
   destroy() {
     ai.abortChat()
     github.cancelDeviceFlow()

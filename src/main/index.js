@@ -1,4 +1,4 @@
-const { app, BaseWindow, nativeTheme, Menu, session } = require('electron')
+const { app, BaseWindow, nativeTheme, Menu, session, ipcMain } = require('electron')
 const path = require('node:path')
 const { SettingsManager } = require('./services/settings')
 const { TabManager } = require('./tabs')
@@ -16,7 +16,6 @@ function cleanUserAgent() {
       .trim()
   }
 }
-
 cleanUserAgent()
 
 let win = null
@@ -27,16 +26,25 @@ let privacyManager = null
 let settingsManager = null
 let lastTheme = 'dark'
 
-function setPermissionHandler(ses) {
-  ses.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(['fullscreen', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission))
-  })
+function safeHandle(ch, fn) {
+  ipcMain.removeHandler(ch)
+  ipcMain.handle(ch, fn)
+}
+
+function setupPermissions(ses) {
+  const allowed = new Set([
+    'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'media',
+    'notifications', 'pointerLock', 'storage-access', 'top-level-storage-access',
+    'window-management', 'idle-detection',
+  ])
+  ses.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.has(permission)))
+  ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission))
 }
 
 function applyTheme(theme) {
   const isLight = theme === 'light'
   nativeTheme.themeSource = isLight ? 'light' : 'dark'
-  const bg = isLight ? '#ffffff' : '#0b0d10'
+  const bg = isLight ? '#ffffff' : '#000000'
   if (win && !win.isDestroyed() && typeof win.setBackgroundColor === 'function') {
     win.setBackgroundColor(bg)
   }
@@ -48,24 +56,48 @@ function applyTheme(theme) {
 function createWindow() {
   const isMac = process.platform === 'darwin'
   lastTheme = settingsManager.getTheme()
-  const bg = lastTheme === 'light' ? '#ffffff' : '#0b0d10'
+  const bg = lastTheme === 'light' ? '#ffffff' : '#000000'
 
   win = new BaseWindow({
     width: 1280,
     height: 820,
+    minWidth: 960,
+    minHeight: 600,
     backgroundColor: bg,
     autoHideMenuBar: true,
-    ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } } : {}),
+    ...(isMac
+      ? { frame: true, titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } }
+      : { frame: false }),
   })
+
   if (typeof win.setMenuBarVisibility === 'function') win.setMenuBarVisibility(false)
+
+  safeHandle('win:minimize', () => { if (win) win.minimize() })
+  safeHandle('win:maximize', () => {
+    if (!win) return false
+    if (win.isMaximized()) win.unmaximize()
+    else win.maximize()
+    return win.isMaximized()
+  })
+  safeHandle('win:close', () => { if (win) win.close() })
+  safeHandle('win:is-maximized', () => (win ? Boolean(win.isMaximized()) : false))
+
+  win.on('maximize', () => {
+    if (tabManager && !tabManager.tabBar.webContents.isDestroyed()) {
+      tabManager.tabBar.webContents.send('win:maximized', { maximized: true })
+    }
+  })
+  win.on('unmaximize', () => {
+    if (tabManager && !tabManager.tabBar.webContents.isDestroyed()) {
+      tabManager.tabBar.webContents.send('win:maximized', { maximized: false })
+    }
+  })
 
   tabManager = new TabManager(win, {
     settings: settingsManager,
     privacy: privacyManager,
     openPalette: () => paletteManager && paletteManager.open(),
-    onActiveChange: (info) => {
-      if (sidebarManager) sidebarManager.sendActiveInfo(info)
-    },
+    onActiveChange: (info) => { if (sidebarManager) sidebarManager.sendActiveInfo(info) },
   })
 
   sidebarManager = new SidebarManager(win, {
@@ -142,15 +174,16 @@ app.whenReady().then(() => {
   const privSes = session.fromPartition('private')
 
   const chromePreload = path.join(__dirname, '../preload/google-chrome-preload.js')
-  defSes.setPreloads([chromePreload])
-  privSes.setPreloads([chromePreload])
+  const adblockPreload = path.join(__dirname, '../preload/adblock-media-preload.js')
+  defSes.setPreloads([chromePreload, adblockPreload])
+  privSes.setPreloads([chromePreload, adblockPreload])
 
   privacyManager = new PrivacyManager(defSes, (state) => {
     if (sidebarManager) sidebarManager.send('privacy:stats', state)
   })
   privacyManager.attachSession(privSes)
-  setPermissionHandler(defSes)
-  setPermissionHandler(privSes)
+  setupPermissions(defSes)
+  setupPermissions(privSes)
 
   updaterManager.init((status) => {
     if (sidebarManager) sidebarManager.send('updater:status', status)

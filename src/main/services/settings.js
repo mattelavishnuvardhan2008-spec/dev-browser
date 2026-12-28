@@ -27,11 +27,14 @@ class SettingsManager {
       autoUpdate: true,
       bookmarks: [],
       history: [],
+      lastSession: [],
     }
     this.onChange = null
     this.load()
   }
+
   filePath() { return path.join(app.getPath('userData'), 'settings.json') }
+
   load() {
     try {
       const p = this.filePath()
@@ -42,21 +45,25 @@ class SettingsManager {
         ...raw,
         bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
         history: Array.isArray(raw.history) ? raw.history : [],
+        lastSession: Array.isArray(raw.lastSession) ? raw.lastSession : [],
       }
     } catch {}
   }
+
   save() {
     try {
       fs.mkdirSync(path.dirname(this.filePath()), { recursive: true })
       fs.writeFileSync(this.filePath(), JSON.stringify(this.state, null, 2), 'utf8')
     } catch {}
   }
+
   emit(reason = 'settings') { if (this.onChange) this.onChange(this.getState(), reason) }
   getTheme() { return this.state.theme === 'light' ? 'light' : 'dark' }
   getEngine(id) { return SEARCH_ENGINES[id] || SEARCH_ENGINES.brave }
   getEngineForTab(isPrivate) {
     return this.getEngine(isPrivate ? this.state.privateSearchEngine : this.state.searchEngine)
   }
+
   getState() {
     return {
       theme: this.getTheme(),
@@ -67,6 +74,7 @@ class SettingsManager {
       version: app.getVersion(),
     }
   }
+
   update(partial = {}) {
     if (partial.theme === 'dark' || partial.theme === 'light') this.state.theme = partial.theme
     if (partial.searchEngine && SEARCH_ENGINES[partial.searchEngine]) this.state.searchEngine = partial.searchEngine
@@ -76,6 +84,17 @@ class SettingsManager {
     this.emit('settings')
     return this.getState()
   }
+
+  getLastSession() { return Array.isArray(this.state.lastSession) ? this.state.lastSession.slice() : [] }
+
+  saveSession(urls = []) {
+    const clean = (Array.isArray(urls) ? urls : [])
+      .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+      .slice(0, 20)
+    this.state.lastSession = clean
+    this.save()
+  }
+
   resolveInput(input, { isPrivate = false, engineId } = {}) {
     const text = String(input || '').trim()
     if (!text) return null
@@ -87,9 +106,11 @@ class SettingsManager {
     const engine = engineId && SEARCH_ENGINES[engineId] ? SEARCH_ENGINES[engineId] : this.getEngineForTab(isPrivate)
     return engine.searchUrl + encodeURIComponent(text)
   }
+
   getBookmarks() { return this.state.bookmarks.slice() }
   getHistory() { return this.state.history.slice() }
   isBookmarked(url) { return Boolean(url && this.state.bookmarks.some((b) => b.url === url)) }
+
   addBookmark({ title, url } = {}) {
     const cleanUrl = String(url || '').trim()
     if (!/^https?:\/\//i.test(cleanUrl)) return { added: false, bookmarked: false, bookmarks: this.getBookmarks() }
@@ -100,6 +121,7 @@ class SettingsManager {
     this.save(); this.emit('bookmarks')
     return { added: true, bookmarked: true, bookmarks: this.getBookmarks() }
   }
+
   toggleBookmark({ title, url } = {}) {
     const cleanUrl = String(url || '').trim()
     if (!/^https?:\/\//i.test(cleanUrl)) return { bookmarked: false, bookmarks: this.getBookmarks() }
@@ -114,11 +136,13 @@ class SettingsManager {
     this.save(); this.emit('bookmarks')
     return { bookmarked: true, bookmarks: this.getBookmarks() }
   }
+
   removeBookmark(idOrUrl) {
     this.state.bookmarks = this.state.bookmarks.filter((b) => b.id !== idOrUrl && b.url !== idOrUrl)
     this.save(); this.emit('bookmarks')
     return this.getBookmarks()
   }
+
   addHistory({ title, url } = {}) {
     const cleanUrl = String(url || '').trim()
     if (!/^https?:\/\//i.test(cleanUrl)) return false
@@ -135,16 +159,19 @@ class SettingsManager {
     this.save(); this.emit('history')
     return true
   }
+
   removeHistory(id) {
     this.state.history = this.state.history.filter((h) => h.id !== id)
     this.save(); this.emit('history')
     return this.getHistory()
   }
+
   clearHistory() {
     this.state.history = []
     this.save(); this.emit('history')
     return []
   }
+
   getNewTabState({ isPrivate = false, blockedCount = 0 } = {}) {
     const engine = this.getEngineForTab(isPrivate)
     return {

@@ -1,6 +1,6 @@
-appId: com.devteam.devbrowser
+appId: com.vishnu.devbrowser
 productName: Dev Browser
-copyright: Copyright © 2026
+copyright: Copyright © 2026 Vishnu
 directories:
   output: dist
   buildResources: build
@@ -12,11 +12,13 @@ asar: true
 win:
   target: [nsis]
   icon: build/icon.ico
+  artifactName: "Dev-Browser-Setup-${version}.${ext}"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  artifactName: "Dev-Browser-Setup-${version}.${ext}"
 mac:
   target: [dmg, zip]
   icon: build/icons

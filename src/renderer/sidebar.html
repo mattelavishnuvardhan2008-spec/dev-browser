@@ -130,9 +130,16 @@
         <div class="big-number" id="privacy-blocked-count">0</div>
         <div class="hint">ads &amp; trackers blocked this session</div>
       </div>
-      <label class="toggle-row"><input type="checkbox" id="toggle-adblock" checked /><span>Block ads &amp; trackers</span></label>
+      <label class="toggle-row"><input type="checkbox" id="toggle-adblock" checked /><span>Block ads &amp; trackers (all platforms)</span></label>
       <label class="toggle-row"><input type="checkbox" id="toggle-gpc" checked /><span>Send Global Privacy Control (Sec-GPC: 1)</span></label>
       <label class="toggle-row"><input type="checkbox" id="toggle-dnt" checked /><span>Send Do Not Track (DNT: 1)</span></label>
+    </div>
+    <div class="box">
+      <div class="row-between">
+        <span class="hint">Filter lists</span>
+        <button id="privacy-refresh-filters">Refresh filters</button>
+      </div>
+      <div id="privacy-filter-status" class="hint">Loading…</div>
     </div>
     <div class="box">
       <div class="hint">Active site</div>

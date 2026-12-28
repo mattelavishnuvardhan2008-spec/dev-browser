@@ -6,6 +6,7 @@ let currentPanel = 'news'
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
 }
+
 function switchPanel(name) {
   currentPanel = name
   panelTabs.forEach((b) => b.classList.toggle('active', b.dataset.panel === name))
@@ -17,6 +18,7 @@ function switchPanel(name) {
   if (name === 'marks') { loadBookmarks(); loadHistory() }
   if (name === 'ai') loadAiConfig()
 }
+
 panelTabs.forEach((btn) => btn.addEventListener('click', () => switchPanel(btn.dataset.panel)))
 closeBtn.addEventListener('click', () => window.sidebar.closeSidebar())
 window.sidebar.onOpenPanel((name) => switchPanel(name))
@@ -26,6 +28,7 @@ window.sidebar.onThemeChanged((theme) => applyTheme(theme))
 const newsList = document.getElementById('news-list')
 const newsStatus = document.getElementById('news-status')
 const refreshBtn = document.getElementById('refresh-news')
+
 async function loadNews() {
   newsStatus.textContent = 'Loading developer news…'
   newsList.innerHTML = ''
@@ -84,6 +87,7 @@ function updateAiSummary(cfg) {
   const localNote = /localhost|127\.0\.0\.1/.test(cfg.baseUrl || '') ? ' · local' : ''
   aiConfigSummary.textContent = `${cfg.provider} · ${cfg.model} · ${keyState}${localNote}`
 }
+
 async function loadAiConfig() {
   try {
     const cfg = await window.sidebar.getAiConfig()
@@ -94,13 +98,18 @@ async function loadAiConfig() {
     updateAiSummary(cfg)
   } catch { aiConfigSummary.textContent = 'AI config error' }
 }
+
 toggleAiSettingsBtn.addEventListener('click', () => aiSettingsForm.classList.toggle('hidden'))
+
 aiSettingsForm.addEventListener('submit', async (e) => {
   e.preventDefault()
   aiSaveStatus.textContent = 'Saving…'
   try {
     const cfg = await window.sidebar.saveAiConfig({
-      provider: aiProvider.value, baseUrl: aiBaseUrl.value, model: aiModel.value, apiKey: aiApiKey.value,
+      provider: aiProvider.value,
+      baseUrl: aiBaseUrl.value,
+      model: aiModel.value,
+      apiKey: aiApiKey.value,
     })
     aiApiKey.value = ''
     updateAiSummary(cfg)
@@ -108,6 +117,7 @@ aiSettingsForm.addEventListener('submit', async (e) => {
     setTimeout(() => (aiSaveStatus.textContent = ''), 2000)
   } catch { aiSaveStatus.textContent = 'Save failed' }
 })
+
 clearAiKeyBtn.addEventListener('click', async () => {
   try {
     const cfg = await window.sidebar.clearAiKey()
@@ -117,7 +127,12 @@ clearAiKeyBtn.addEventListener('click', async () => {
     setTimeout(() => (aiSaveStatus.textContent = ''), 2000)
   } catch { aiSaveStatus.textContent = 'Clear failed' }
 })
-function removeEmptyState() { const el = aiMessages.querySelector('.ai-empty'); if (el) el.remove() }
+
+function removeEmptyState() {
+  const el = aiMessages.querySelector('.ai-empty')
+  if (el) el.remove()
+}
+
 function appendMessage(role, text, extraClass = '') {
   removeEmptyState()
   const wrap = document.createElement('div')
@@ -127,18 +142,24 @@ function appendMessage(role, text, extraClass = '') {
   aiMessages.scrollTop = aiMessages.scrollHeight
   return wrap
 }
+
 const FENCE = String.fromCharCode(96).repeat(3)
 function extractCodeBlocks(text) {
   const re = new RegExp(FENCE + '([a-zA-Z0-9_-]*)\\r?\\n([\\s\\S]*?)' + FENCE, 'g')
   const blocks = []
   let m
-  while ((m = re.exec(text)) !== null) if (m[2] && m[2].trim()) blocks.push(m[2].trim())
+  while ((m = re.exec(text)) !== null) {
+    if (m[2] && m[2].trim()) blocks.push(m[2].trim())
+  }
   return blocks
 }
+
 function attachPushToGithub(el, code) {
   if (!code) return
   const btn = document.createElement('button')
-  btn.type = 'button'; btn.className = 'ai-push-btn'; btn.textContent = 'Push this code to GitHub'
+  btn.type = 'button'
+  btn.className = 'ai-push-btn'
+  btn.textContent = 'Push this code to GitHub'
   btn.addEventListener('click', () => {
     document.getElementById('git-content').value = code
     switchPanel('git')
@@ -147,11 +168,13 @@ function attachPushToGithub(el, code) {
   el.appendChild(document.createElement('br'))
   el.appendChild(btn)
 }
+
 function setStreaming(active) {
   isStreaming = active
   aiSendBtn.disabled = active
   aiStopBtn.disabled = !active
 }
+
 async function sendMessage() {
   const text = aiInput.value.trim()
   if (!text || isStreaming) return
@@ -161,40 +184,53 @@ async function sendMessage() {
   currentAssistantText = ''
   currentAssistantEl = appendMessage('assistant', '…')
   setStreaming(true)
-  try { await window.sidebar.sendAiChat(chatHistory) }
-  catch (err) {
+  try {
+    await window.sidebar.sendAiChat(chatHistory)
+  } catch (err) {
     currentAssistantEl.textContent = String(err?.message || err)
     currentAssistantEl.classList.add('error')
     setStreaming(false)
   }
 }
+
 window.sidebar.onAiChunk((chunk) => {
   if (!currentAssistantEl) return
   currentAssistantText += chunk
   currentAssistantEl.textContent = currentAssistantText
   aiMessages.scrollTop = aiMessages.scrollHeight
 })
+
 window.sidebar.onAiDone(({ aborted }) => {
   if (currentAssistantEl) {
-    if (!currentAssistantText) currentAssistantEl.textContent = aborted ? '(stopped)' : '(empty reply)'
-    else {
+    if (!currentAssistantText) {
+      currentAssistantEl.textContent = aborted ? '(stopped)' : '(empty reply)'
+    } else {
       const blocks = extractCodeBlocks(currentAssistantText)
       if (blocks.length) attachPushToGithub(currentAssistantEl, blocks[0])
     }
     chatHistory.push({ role: 'assistant', content: currentAssistantText })
   }
-  currentAssistantEl = null; currentAssistantText = ''; setStreaming(false)
+  currentAssistantEl = null
+  currentAssistantText = ''
+  setStreaming(false)
 })
+
 window.sidebar.onAiError((message) => {
   if (currentAssistantEl) {
     currentAssistantEl.textContent = message
     currentAssistantEl.classList.add('error')
   } else appendMessage('assistant', message, 'error')
-  currentAssistantEl = null; currentAssistantText = ''; setStreaming(false)
+  currentAssistantEl = null
+  currentAssistantText = ''
+  setStreaming(false)
 })
+
 aiForm.addEventListener('submit', (e) => { e.preventDefault(); sendMessage() })
 aiInput.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendMessage() }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault()
+    sendMessage()
+  }
 })
 aiStopBtn.addEventListener('click', () => window.sidebar.abortAi())
 aiClearBtn.addEventListener('click', () => {
@@ -239,20 +275,24 @@ async function loadGithubConfig() {
     }
   } catch { githubStatus.textContent = 'GitHub config error' }
 }
+
 saveGithubClientBtn.addEventListener('click', async () => {
   const cfg = await window.sidebar.saveGithubConfig({ clientId: githubClientIdInput.value })
   githubClientId = cfg.clientId
   gitStatusEl.textContent = 'Client ID saved'
 })
+
 githubConnectBtn.addEventListener('click', async () => {
   gitStatusEl.textContent = 'Requesting device code…'
   await window.sidebar.startGithubFlow(githubClientIdInput.value || githubClientId)
 })
+
 window.sidebar.onGithubDeviceCode((info) => {
   githubDeviceBox.classList.remove('hidden')
   githubUserCodeEl.textContent = info.user_code
   gitStatusEl.textContent = 'Enter the code in the GitHub tab that just opened.'
 })
+
 copyUserCodeBtn.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(githubUserCodeEl.textContent || '')
@@ -260,6 +300,7 @@ copyUserCodeBtn.addEventListener('click', async () => {
     setTimeout(() => (copyUserCodeBtn.textContent = 'Copy code'), 1500)
   } catch {}
 })
+
 window.sidebar.onGithubAuthSuccess((user) => {
   githubDeviceBox.classList.add('hidden')
   githubStatus.textContent = `Connected as @${user.login}`
@@ -267,16 +308,19 @@ window.sidebar.onGithubAuthSuccess((user) => {
   gitStatusEl.textContent = 'GitHub connected.'
   loadGithubConfig()
 })
+
 window.sidebar.onGithubAuthError((msg) => {
   githubDeviceBox.classList.add('hidden')
   gitStatusEl.textContent = `GitHub error: ${msg}`
 })
+
 githubLogoutBtn.addEventListener('click', async () => {
   await window.sidebar.githubLogout()
   githubStatus.textContent = 'Not connected'
   githubLogoutBtn.classList.add('hidden')
   gitRepoSelect.innerHTML = '<option value="">Connect GitHub & load repos…</option>'
 })
+
 loadReposBtn.addEventListener('click', async () => {
   repoStatus.textContent = 'Loading…'
   try {
@@ -293,14 +337,17 @@ loadReposBtn.addEventListener('click', async () => {
     repoStatus.textContent = `${repos.length} repos`
   } catch (err) { repoStatus.textContent = String(err?.message || err) }
 })
+
 gitRepoSelect.addEventListener('change', () => {
   const opt = gitRepoSelect.selectedOptions[0]
   if (opt?.dataset?.branch) gitBranchInput.value = opt.dataset.branch
 })
+
 function getRepoParts() {
   const [owner, repo] = (gitRepoSelect.value || '').split('/')
   return { owner, repo }
 }
+
 gitPreviewBtn.addEventListener('click', async () => {
   const { owner, repo } = getRepoParts()
   const filePath = gitPathInput.value.trim()
@@ -308,13 +355,17 @@ gitPreviewBtn.addEventListener('click', async () => {
   gitStatusEl.textContent = 'Checking existing file…'
   gitDiffEl.innerHTML = ''
   try {
-    const preview = await window.sidebar.githubPreviewFile({ owner, repo, branch: gitBranchInput.value.trim() || 'main', path: filePath })
+    const preview = await window.sidebar.githubPreviewFile({
+      owner, repo, branch: gitBranchInput.value.trim() || 'main', path: filePath,
+    })
     const newContent = gitContentInput.value
     if (!preview.exists) {
       gitStatusEl.textContent = 'New file (does not exist in repo yet).'
       const line = document.createElement('div')
-      line.className = 'diff-add'; line.textContent = '+ (new file): ' + newContent.slice(0, 2000)
-      gitDiffEl.appendChild(line); return
+      line.className = 'diff-add'
+      line.textContent = '+ (new file): ' + newContent.slice(0, 2000)
+      gitDiffEl.appendChild(line)
+      return
     }
     const oldLines = (preview.oldContent || '').split('\n')
     const newLines = (newContent || '').split('\n')
@@ -323,15 +374,25 @@ gitPreviewBtn.addEventListener('click', async () => {
     for (let i = 0; i < max; i++) {
       const o = oldLines[i], n = newLines[i]
       if (o === n) {
-        if (o !== undefined) { const d = document.createElement('div'); d.className = 'diff-same'; d.textContent = '  ' + o; gitDiffEl.appendChild(d) }
+        if (o !== undefined) {
+          const d = document.createElement('div')
+          d.className = 'diff-same'; d.textContent = '  ' + o; gitDiffEl.appendChild(d)
+        }
       } else {
-        if (o !== undefined) { const d = document.createElement('div'); d.className = 'diff-del'; d.textContent = '- ' + o; gitDiffEl.appendChild(d) }
-        if (n !== undefined) { const d = document.createElement('div'); d.className = 'diff-add'; d.textContent = '+ ' + n; gitDiffEl.appendChild(d) }
+        if (o !== undefined) {
+          const d = document.createElement('div')
+          d.className = 'diff-del'; d.textContent = '- ' + o; gitDiffEl.appendChild(d)
+        }
+        if (n !== undefined) {
+          const d = document.createElement('div')
+          d.className = 'diff-add'; d.textContent = '+ ' + n; gitDiffEl.appendChild(d)
+        }
       }
       if (gitDiffEl.children.length > 400) break
     }
   } catch (err) { gitStatusEl.textContent = String(err?.message || err) }
 })
+
 gitPushBtn.addEventListener('click', async () => {
   const { owner, repo } = getRepoParts()
   const filePath = gitPathInput.value.trim()
@@ -366,11 +427,14 @@ async function loadDeploymentsConfig() {
     deployConnectionStatus.textContent = parts.length ? parts.join(' · ') : 'No tokens saved'
   } catch { deployConnectionStatus.textContent = 'Config error' }
 }
+
 saveDeployTokensBtn.addEventListener('click', async () => {
   deploySaveStatus.textContent = 'Saving…'
   try {
     const cfg = await window.sidebar.saveDeploymentsConfig({
-      vercelToken: vercelTokenInput.value, netlifyToken: netlifyTokenInput.value, vercelTeamId: vercelTeamIdInput.value,
+      vercelToken: vercelTokenInput.value,
+      netlifyToken: netlifyTokenInput.value,
+      vercelTeamId: vercelTeamIdInput.value,
     })
     vercelTokenInput.value = ''; netlifyTokenInput.value = ''
     const parts = []
@@ -382,6 +446,7 @@ saveDeployTokensBtn.addEventListener('click', async () => {
     loadDeployments()
   } catch { deploySaveStatus.textContent = 'Save failed' }
 })
+
 function stateClass(state) {
   const s = String(state || '').toLowerCase()
   if (['ready', 'deployed', 'success'].includes(s)) return 'ready'
@@ -389,6 +454,7 @@ function stateClass(state) {
   if (['building', 'queued', 'processing', 'uploading', 'enqueued', 'initializing'].includes(s)) return 'building'
   return ''
 }
+
 async function loadDeployments() {
   deployList.innerHTML = '<div class="placeholder">Loading deployments…</div>'
   try {
@@ -441,18 +507,38 @@ const privacyActiveHostEl = document.getElementById('privacy-active-host')
 const privacyAllowBtn = document.getElementById('privacy-allow-site')
 const privacyClearBtn = document.getElementById('privacy-clear-data')
 const privacyClearStatus = document.getElementById('privacy-clear-status')
+const privacyRefreshFiltersBtn = document.getElementById('privacy-refresh-filters')
+const privacyFilterStatusEl = document.getElementById('privacy-filter-status')
+
 let activeHost = ''
 let activeAllowlisted = false
+
+function renderFilterStatus(fs) {
+  if (!fs) return
+  if (fs.loading) {
+    privacyFilterStatusEl.textContent = 'Updating filter lists…'
+  } else if (fs.error) {
+    privacyFilterStatusEl.textContent = `Using fallback list (${fs.error})`
+  } else if (fs.updatedAt) {
+    privacyFilterStatusEl.textContent = `Updated ${new Date(fs.updatedAt).toLocaleString()}`
+  } else {
+    privacyFilterStatusEl.textContent = 'Ready'
+  }
+}
+
 function renderPrivacyState(state) {
   if (!state) return
   privacyCountEl.textContent = String(state.blockedCount || 0)
   toggleAdblock.checked = Boolean(state.adblockEnabled)
   toggleGpc.checked = Boolean(state.gpcEnabled)
   toggleDnt.checked = Boolean(state.dntEnabled)
+  if (state.filterStatus) renderFilterStatus(state.filterStatus)
 }
+
 async function refreshPrivacyUI() {
   try {
     renderPrivacyState(await window.sidebar.getPrivacyState())
+    renderFilterStatus(await window.sidebar.getFilterStatus())
     const info = await window.sidebar.getActiveTabInfo()
     activeHost = info.host || ''
     activeAllowlisted = Boolean(info.allowlisted)
@@ -461,6 +547,7 @@ async function refreshPrivacyUI() {
     privacyAllowBtn.disabled = !activeHost
   } catch {}
 }
+
 window.sidebar.onPrivacyStats((state) => renderPrivacyState(state))
 window.sidebar.onActiveTabInfo((info) => {
   activeHost = info.host || ''
@@ -469,9 +556,11 @@ window.sidebar.onActiveTabInfo((info) => {
   privacyAllowBtn.textContent = activeAllowlisted ? 'Block ads on this site again' : 'Allow ads on this site'
   privacyAllowBtn.disabled = !activeHost
 })
+
 toggleAdblock.addEventListener('change', async () => renderPrivacyState(await window.sidebar.updatePrivacySettings({ adblockEnabled: toggleAdblock.checked })))
 toggleGpc.addEventListener('change', async () => renderPrivacyState(await window.sidebar.updatePrivacySettings({ gpcEnabled: toggleGpc.checked })))
 toggleDnt.addEventListener('change', async () => renderPrivacyState(await window.sidebar.updatePrivacySettings({ dntEnabled: toggleDnt.checked })))
+
 privacyAllowBtn.addEventListener('click', async () => {
   if (!activeHost) return
   renderPrivacyState(await window.sidebar.toggleAllowlist(activeHost))
@@ -479,6 +568,7 @@ privacyAllowBtn.addEventListener('click', async () => {
   activeAllowlisted = Boolean(info.allowlisted)
   privacyAllowBtn.textContent = activeAllowlisted ? 'Block ads on this site again' : 'Allow ads on this site'
 })
+
 privacyClearBtn.addEventListener('click', async () => {
   privacyClearStatus.textContent = 'Clearing…'
   try {
@@ -486,6 +576,16 @@ privacyClearBtn.addEventListener('click', async () => {
     privacyClearStatus.textContent = 'Cleared cookies & cache'
     setTimeout(() => (privacyClearStatus.textContent = ''), 2500)
   } catch { privacyClearStatus.textContent = 'Clear failed' }
+})
+
+privacyRefreshFiltersBtn.addEventListener('click', async () => {
+  privacyFilterStatusEl.textContent = 'Updating filter lists…'
+  try {
+    const fs = await window.sidebar.refreshFilters()
+    renderFilterStatus(fs)
+  } catch {
+    privacyFilterStatusEl.textContent = 'Filter update failed'
+  }
 })
 
 /* ---------- Marks: Bookmarks & History ---------- */
@@ -499,11 +599,16 @@ const clearHistoryBtn = document.getElementById('clear-history')
 const marksStatus = document.getElementById('marks-status')
 
 function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
+
 async function loadBookmarks() {
   try {
     const list = await window.sidebar.getBookmarks()
     bookmarksList.innerHTML = ''
-    if (!list.length) { const e = document.createElement('div'); e.className = 'hint'; e.textContent = 'No bookmarks yet.'; bookmarksList.appendChild(e); return }
+    if (!list.length) {
+      const e = document.createElement('div')
+      e.className = 'hint'; e.textContent = 'No bookmarks yet.'
+      bookmarksList.appendChild(e); return
+    }
     for (const bm of list) {
       const row = document.createElement('div')
       row.className = 'list-row'
@@ -513,18 +618,27 @@ async function loadBookmarks() {
       const s = document.createElement('div'); s.className = 'l-sub'; s.textContent = hostOf(bm.url)
       info.append(t, s)
       const del = document.createElement('button'); del.textContent = '×'
-      del.addEventListener('click', async (ev) => { ev.stopPropagation(); await window.sidebar.removeBookmark(bm.id); loadBookmarks() })
+      del.addEventListener('click', async (ev) => {
+        ev.stopPropagation()
+        await window.sidebar.removeBookmark(bm.id)
+        loadBookmarks()
+      })
       row.append(info, del)
       row.addEventListener('click', () => window.sidebar.openInTab(bm.url))
       bookmarksList.appendChild(row)
     }
   } catch {}
 }
+
 async function loadHistory() {
   try {
     const list = await window.sidebar.getHistory()
     historyList.innerHTML = ''
-    if (!list.length) { const e = document.createElement('div'); e.className = 'hint'; e.textContent = 'No history yet.'; historyList.appendChild(e); return }
+    if (!list.length) {
+      const e = document.createElement('div')
+      e.className = 'hint'; e.textContent = 'No history yet.'
+      historyList.appendChild(e); return
+    }
     for (const h of list.slice(0, 80)) {
       const row = document.createElement('div')
       row.className = 'list-row'
@@ -534,18 +648,24 @@ async function loadHistory() {
       const s = document.createElement('div'); s.className = 'l-sub'; s.textContent = hostOf(h.url)
       info.append(t, s)
       const del = document.createElement('button'); del.textContent = '×'
-      del.addEventListener('click', async (ev) => { ev.stopPropagation(); await window.sidebar.removeHistory(h.id); loadHistory() })
+      del.addEventListener('click', async (ev) => {
+        ev.stopPropagation()
+        await window.sidebar.removeHistory(h.id)
+        loadHistory()
+      })
       row.append(info, del)
       row.addEventListener('click', () => window.sidebar.openInTab(h.url))
       historyList.appendChild(row)
     }
   } catch {}
 }
+
 marksBookmarkCurrent.addEventListener('click', async () => {
   const res = await window.sidebar.toggleActiveBookmark()
   marksStatus.textContent = res.bookmarked ? 'Bookmarked current tab.' : 'Removed bookmark.'
   loadBookmarks()
 })
+
 bookmarkForm.addEventListener('submit', async (e) => {
   e.preventDefault()
   const url = bmUrl.value.trim()
@@ -555,6 +675,7 @@ bookmarkForm.addEventListener('submit', async (e) => {
   bmTitle.value = ''; bmUrl.value = ''
   loadBookmarks()
 })
+
 clearHistoryBtn.addEventListener('click', async () => {
   await window.sidebar.clearHistory()
   marksStatus.textContent = 'History cleared.'
@@ -582,7 +703,8 @@ function applySettingsState(s) {
     sel.innerHTML = ''
     for (const eng of s.searchEngines || []) {
       const opt = document.createElement('option')
-      opt.value = eng.id; opt.textContent = `${eng.name} (${eng.id})`
+      opt.value = eng.id
+      opt.textContent = `${eng.name} (${eng.id})`
       sel.appendChild(opt)
     }
     sel.value = current
@@ -590,9 +712,11 @@ function applySettingsState(s) {
   settingAutoUpdate.checked = Boolean(s.autoUpdate)
   updaterVersionEl.textContent = s.version || ''
 }
+
 async function loadSettings() {
   try { applySettingsState(await window.sidebar.getSettings()) } catch {}
 }
+
 themeDarkBtn.addEventListener('click', () => window.sidebar.updateSettings({ theme: 'dark' }))
 themeLightBtn.addEventListener('click', () => window.sidebar.updateSettings({ theme: 'light' }))
 settingSearchEngine.addEventListener('change', () => window.sidebar.updateSettings({ searchEngine: settingSearchEngine.value }))
@@ -609,12 +733,15 @@ window.sidebar.onSettingsChanged(({ state, reason }) => {
 
 function renderUpdater(st) {
   if (!st) return
-  updaterStatusText.textContent = `${st.message || ''}${st.progress ? ` (${Math.round(st.progress)}%)` : ''}`
+  const msg = String(st.message || '').replace(/<[^>]+>/g, ' ').slice(0, 260)
+  updaterStatusText.textContent = `${msg}${st.progress ? ` (${Math.round(st.progress)}%)` : ''}`
   updaterInstallBtn.classList.toggle('hidden', st.state !== 'downloaded')
 }
+
 async function loadUpdaterStatus() {
   try { renderUpdater(await window.sidebar.updaterGetStatus()) } catch {}
 }
+
 window.sidebar.onUpdaterStatus(renderUpdater)
 updaterCheckBtn.addEventListener('click', async () => { renderUpdater(await window.sidebar.updaterCheck()) })
 updaterInstallBtn.addEventListener('click', () => window.sidebar.updaterInstall())
